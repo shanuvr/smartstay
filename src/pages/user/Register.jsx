@@ -1,9 +1,12 @@
 import React, { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
+import api from '../../api/axios';
 
 const Register = () => {
   const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState('');
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -31,10 +34,37 @@ const Register = () => {
     }));
   };
 
-  const handleProfileSubmit = (e) => {
+  const handleProfileSubmit = async (e) => {
     e.preventDefault();
-    // Switch to OTP step
-    setStep(2);
+    setApiError('');
+    setLoading(true);
+    try {
+      const payload = {
+        firstname: formData.firstName,
+        lastname: formData.lastName,
+        email_address: formData.email,
+        phonenumber: formData.phone,
+        dob: formData.dob,
+        gender: formData.gender,
+        address: formData.address,
+        city: formData.city,
+        zip_code: formData.zipCode,
+        nationality: formData.nationality,
+      };
+      const response = await api.post('/userregister/', payload);
+      // API returns { detail: 'OTP sent to email.', email: '...' }
+      if (response.data && response.data.detail) {
+        setStep(2);
+      }
+    } catch (err) {
+      const msg =
+        err?.response?.data?.detail ||
+        err?.response?.data?.message ||
+        'Something went wrong. Please try again.';
+      setApiError(msg);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleOtpChange = (index, value) => {
@@ -190,12 +220,28 @@ const Register = () => {
                   </div>
                 </div>
 
+                {/* API Error */}
+                {apiError && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-semibold rounded-lg px-3 py-2.5 mt-1">
+                    {apiError}
+                  </div>
+                )}
+
                 {/* Submit Button */}
                 <button
                   type="submit"
-                  className="w-full bg-[#2563eb] hover:bg-blue-700 text-white font-bold py-2.5 rounded-lg transition-all shadow-md shadow-[#2563eb]/30 flex items-center justify-center gap-2 active:scale-[0.98] mt-2 text-sm"
+                  disabled={loading}
+                  className="w-full bg-[#2563eb] hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-lg transition-all shadow-md shadow-[#2563eb]/30 flex items-center justify-center gap-2 active:scale-[0.98] mt-2 text-sm"
                 >
-                  Verify Email
+                  {loading ? (
+                    <>
+                      <svg className="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                      </svg>
+                      Sending OTP...
+                    </>
+                  ) : 'Verify Email'}
                 </button>
                 
               </form>

@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import CreateRoomModal from '../../components/admin/CreateRoomModal';
 import EditRoomModal from '../../components/admin/EditRoomModal';
 import DeleteConfirmationModal from '../../components/admin/DeleteConfirmationModal';
+import api from '../../api/axios';
 import {
   Search,
   Plus,
@@ -23,18 +24,44 @@ const ROOM_TYPE_STYLES = {
   'Family Room': 'bg-blue-50 text-blue-600',
 };
 
-const initialRooms = [
-  { id: '985682272', name: 'Standard Room', occupancy: '2 adults, 1 child', size: '102 m²', rate: 2600, count: 1, status: 'Active' },
-  { id: '985682273', name: 'Deluxe Queen', occupancy: '2 adults, 1 child', size: '105 m²', rate: 2500, count: 1, status: 'Active' },
-  { id: '985682274', name: '1 Bedroom Deluxe', occupancy: '2 adults, 1 child', size: '102 m²', rate: 3000, count: 1, status: 'Active' },
-  { id: '985682275', name: '1 Bedroom Superior', occupancy: '2 adults, 1 child', size: '102 m²', rate: 2500, count: 1, status: 'Active' },
-  { id: '985682276', name: 'Family Room', occupancy: '2 adults, 1 child', size: '102 m²', rate: 2600, count: 1, status: 'Active' },
-];
+const formatINR = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 
-const formatINR = (n) => `₹${n.toLocaleString('en-IN')}`;
+const buildImageUrl = (path) => {
+  if (!path) return null;
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  return `http://127.0.0.1:8000${path}`;
+};
+
+const mapApiRoomToRoom = (apiRoom) => {
+  const occupancyParts = [];
+  const adults = Number(apiRoom.max_adults || 0);
+  const children = Number(apiRoom.max_children || 0);
+  if (adults > 0) occupancyParts.push(`${adults} adult${adults === 1 ? '' : 's'}`);
+  if (children > 0) occupancyParts.push(`${children} child${children === 1 ? '' : 'ren'}`);
+
+  const roomTypeName = typeof apiRoom.roomtype === 'object' && apiRoom.roomtype !== null
+    ? apiRoom.roomtype.roomtype
+    : (apiRoom.roomtype || 'Standard Room');
+
+  return {
+    id: String(apiRoom.id),
+    name: apiRoom.room_name,
+    roomtype: roomTypeName,
+    occupancy: occupancyParts.join(', ') || '—',
+    size: `${Number(apiRoom.room_size || 0).toFixed(2)} m²`,
+    rate: Number(apiRoom.base_rate || 0),
+    count: Number(apiRoom.units_available || 0),
+    status: 'Active',
+    room_image: apiRoom.room_image,
+    room_view: apiRoom.room_view,
+    bed_type: apiRoom.bed_type,
+    amenities: apiRoom.amenities || [],
+  };
+};
 
 const Rooms = () => {
-  const [roomsList, setRoomsList] = useState(initialRooms);
+  const [roomsList, setRoomsList] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState('Active');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -43,6 +70,24 @@ const Rooms = () => {
   
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [roomToDelete, setRoomToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const fetchRooms = async () => {
+    try {
+      setIsLoading(true);
+      const response = await api.get('/rooms/');
+      const mapped = Array.isArray(response.data) ? response.data.map(mapApiRoomToRoom) : [];
+      setRoomsList(mapped);
+    } catch (error) {
+      console.error('Failed to fetch rooms:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRooms();
+  }, []);
 
   const handleEdit = (room) => {
     setSelectedRoom(room);
@@ -54,22 +99,34 @@ const Rooms = () => {
     setIsDeleteModalOpen(true);
   };
 
-  const handleConfirmDelete = () => {
-    if (roomToDelete) {
+  const handleConfirmDelete = async () => {
+    if (isDeleting || !roomToDelete) return;
+    try {
+      setIsDeleting(true);
+      await api.delete(`/rooms/${roomToDelete.id}/`);
       setRoomsList(prev => prev.filter(r => r.id !== roomToDelete.id));
+      setIsDeleteModalOpen(false);
+      setRoomToDelete(null);
+    } catch (error) {
+      console.error('Failed to delete room:', error);
+      alert('Failed to delete room. Please try again.');
+    } finally {
+      setIsDeleting(false);
     }
-    setIsDeleteModalOpen(false);
-    setRoomToDelete(null);
   };
 
   const filtered = useMemo(() => {
     return roomsList.filter((r) => {
       const matchesTab = r.status === tab;
       const q = query.trim().toLowerCase();
-      const matchesQuery = !q || r.name.toLowerCase().includes(q) || r.id.includes(q);
+      const matchesQuery = !q ||
+        (r.name && r.name.toLowerCase().includes(q)) ||
+        (r.roomtype && r.roomtype.toLowerCase().includes(q)) ||
+        r.id.includes(q) ||
+        (r.room_view && String(r.room_view).toLowerCase().includes(q));
       return matchesTab && matchesQuery;
     });
-  }, [query, tab]);
+  }, [query, tab, roomsList]);
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-slate-50 flex flex-col">
@@ -142,64 +199,78 @@ const Rooms = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.map((room) => (
-                <tr key={room.id} className="group hover:bg-blue-50/40 transition-colors">
-                  <td className="pl-3 sm:pl-6 pr-3 sm:pr-5 py-3 sm:py-4">
-                    <input type="checkbox" className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
-                  </td>
-                  <td className="px-3 sm:px-5 py-3 sm:py-4">
-                    <div className="flex items-center gap-2 sm:gap-3">
-                      <div className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 ${ROOM_TYPE_STYLES[room.name] || 'bg-blue-50 text-blue-600'}`}>
-                        <BedDouble className="w-4 h-4 sm:w-[17px] sm:h-[17px]" />
-                      </div>
-                      <div>
-                        <p className="text-xs sm:text-sm font-semibold text-slate-800 leading-tight">{room.name}</p>
-                        <p className="text-[10px] sm:text-xs text-slate-400 font-mono leading-tight mt-0.5">{room.id}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-3 sm:px-5 py-3 sm:py-4">
-                    <div className="flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-slate-600">
-                      <Users size={14} className="text-slate-400 hidden sm:block" />
-                      {room.occupancy}
-                    </div>
-                  </td>
-                  <td className="px-3 sm:px-5 py-3 sm:py-4">
-                    <div className="flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-slate-600">
-                      <Maximize2 size={14} className="text-slate-400 hidden sm:block" />
-                      {room.size}
-                    </div>
-                  </td>
-                  <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-semibold text-blue-600">{formatINR(room.rate)}</td>
-                  <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm text-slate-600 text-center">{room.count}</td>
-                  <td className="px-3 sm:px-5 py-3 sm:py-4">
-                    <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-50 text-emerald-600 whitespace-nowrap">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      {room.status}
-                    </span>
-                  </td>
-                  <td className="px-3 sm:px-5 py-3 sm:py-4 text-center">
-                    <div className="flex items-center justify-center gap-2">
-                      <button 
-                        onClick={() => handleEdit(room)}
-                        className="text-slate-400 hover:text-blue-600 hover:bg-blue-50 p-1.5 rounded-md transition-colors" 
-                        title="Edit"
-                      >
-                        <Edit size={16} />
-                      </button>
-                      <button 
-                        onClick={() => handleDeleteClick(room)}
-                        className="text-slate-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-md transition-colors" 
-                        title="Delete"
-                      >
-                        <Trash size={16} />
-                      </button>
-                    </div>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={8} className="py-16 text-center text-sm text-slate-400">
+                    Loading rooms...
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filtered.map((room) => (
+                  <tr key={room.id} className="group hover:bg-blue-50/40 transition-colors">
+                    <td className="pl-3 sm:pl-6 pr-3 sm:pr-5 py-3 sm:py-4">
+                      <input type="checkbox" className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+                    </td>
+                    <td className="px-3 sm:px-5 py-3 sm:py-4">
+                      <div className="flex items-center gap-2 sm:gap-3">
+                        {room.room_image ? (
+                          <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg overflow-hidden shrink-0 border border-slate-200 bg-slate-100">
+                            <img src={buildImageUrl(room.room_image)} alt={room.roomtype || room.name} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                          </div>
+                        ) : (
+                          <div className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 ${ROOM_TYPE_STYLES[room.roomtype] || ROOM_TYPE_STYLES[room.name] || 'bg-blue-50 text-blue-600'}`}>
+                            <BedDouble className="w-4 h-4 sm:w-[17px] sm:h-[17px]" />
+                          </div>
+                        )}
+                        <div>
+                          <p className="text-xs sm:text-sm font-semibold text-slate-800 leading-tight">{room.roomtype || room.name}</p>
+                          <p className="text-[10px] sm:text-xs text-slate-500 font-medium leading-tight mt-0.5">{room.name}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 sm:px-5 py-3 sm:py-4">
+                      <div className="flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-slate-600">
+                        <Users size={14} className="text-slate-400 hidden sm:block" />
+                        {room.occupancy}
+                      </div>
+                    </td>
+                    <td className="px-3 sm:px-5 py-3 sm:py-4">
+                      <div className="flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm text-slate-600">
+                        <Maximize2 size={14} className="text-slate-400 hidden sm:block" />
+                        {room.size}
+                      </div>
+                    </td>
+                    <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-semibold text-blue-600">{formatINR(room.rate)}</td>
+                    <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm text-slate-600 text-center">{room.count}</td>
+                    <td className="px-3 sm:px-5 py-3 sm:py-4">
+                      <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-50 text-emerald-600 whitespace-nowrap">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        {room.status}
+                      </span>
+                    </td>
+                    <td className="px-3 sm:px-5 py-3 sm:py-4 text-center">
+                      <div className="flex items-center justify-center gap-2">
+                        <button 
+                          onClick={() => handleEdit(room)}
+                          className="text-slate-400 hover:text-blue-600 hover:bg-blue-50 p-1.5 rounded-md transition-colors" 
+                          title="Edit"
+                        >
+                          <Edit size={16} />
+                        </button>
+                        <button 
+                          onClick={() => handleDeleteClick(room)}
+                          className="text-slate-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-md transition-colors" 
+                          title="Delete"
+                        >
+                          <Trash size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
 
-              {filtered.length === 0 && (
+              {!isLoading && filtered.length === 0 && (
                 <tr>
                   <td colSpan={8} className="py-16 text-center text-sm text-slate-400">
                     No rooms match your search.
@@ -223,20 +294,27 @@ const Rooms = () => {
 
       <CreateRoomModal 
         isOpen={isCreateModalOpen} 
-        onClose={() => setIsCreateModalOpen(false)} 
+        onClose={() => {
+          setIsCreateModalOpen(false);
+          fetchRooms();
+        }} 
       />
       
       <EditRoomModal
         isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          fetchRooms();
+        }}
         room={selectedRoom}
       />
 
       <DeleteConfirmationModal 
         isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
+        onClose={() => !isDeleting && setIsDeleteModalOpen(false)}
         onConfirm={handleConfirmDelete}
         itemName={roomToDelete?.name}
+        isLoading={isDeleting}
       />
     </div>
   );
