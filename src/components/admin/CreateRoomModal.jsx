@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, UploadCloud } from 'lucide-react';
+import { X, UploadCloud, Layers } from 'lucide-react';
 import api from '../../api/axios';
+import { getMasterFloors } from '../../pages/admin/settings/FloorMaster';
 
 const bedTypeMap = {
   king: 'one_king_bed',
@@ -23,6 +24,17 @@ const CreateRoomModal = ({ isOpen, onClose }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [roomImage, setRoomImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
+  
+  // Floor & Room Assignment State
+  const [masterFloors, setMasterFloors] = useState(() => getMasterFloors().filter(f => f.active).map(f => f.name));
+  const [selectedFloor, setSelectedFloor] = useState('1st Floor');
+  const [roomNumberInput, setRoomNumberInput] = useState('');
+  const [roomUnits, setRoomUnits] = useState([
+    { id: 'u-1', floor: '1st Floor', number: '101' },
+    { id: 'u-2', floor: '1st Floor', number: '102' },
+    { id: 'u-3', floor: '2nd Floor', number: '201' },
+  ]);
+
   const [formData, setFormData] = useState({
     room_name: '',
     room_type: '',
@@ -32,8 +44,24 @@ const CreateRoomModal = ({ isOpen, onClose }) => {
     max_children: 1,
     bed_type: 'king',
     base_rate: '',
-    num_units: 5,
+    num_units: 3,
   });
+
+  const handleAddRoomUnit = () => {
+    if (!roomNumberInput.trim()) return;
+    const nums = roomNumberInput.split(',').map(n => n.trim()).filter(Boolean);
+    const newUnits = nums.map((n, idx) => ({
+      id: `u-${Date.now()}-${idx}`,
+      floor: selectedFloor,
+      number: n,
+    }));
+    setRoomUnits(prev => [...prev, ...newUnits]);
+    setRoomNumberInput('');
+  };
+
+  const handleRemoveRoomUnit = (id) => {
+    setRoomUnits(prev => prev.filter(u => u.id !== id));
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -66,8 +94,15 @@ const CreateRoomModal = ({ isOpen, onClose }) => {
         max_children: 1,
         bed_type: 'king',
         base_rate: '',
-        num_units: 5,
+        num_units: 3,
       });
+      setRoomUnits([
+        { id: 'u-1', floor: '1st Floor', number: '101' },
+        { id: 'u-2', floor: '1st Floor', number: '102' },
+        { id: 'u-3', floor: '2nd Floor', number: '201' },
+      ]);
+      setRoomNumberInput('');
+      setSelectedFloor('1st Floor');
       setRoomImage(null);
       setImagePreview(null);
     }
@@ -112,7 +147,7 @@ const CreateRoomModal = ({ isOpen, onClose }) => {
       formPayload.append('max_children', formData.max_children);
       formPayload.append('bed_type', bedTypeMap[formData.bed_type] || formData.bed_type);
       formPayload.append('base_rate', formData.base_rate);
-      formPayload.append('units_available', formData.num_units);
+      formPayload.append('units_available', roomUnits.length || 1);
       formPayload.append('amenities', amenities);
       if (roomImage) {
         formPayload.append('room_image', roomImage);
@@ -230,12 +265,91 @@ const CreateRoomModal = ({ isOpen, onClose }) => {
                   Base Rate (₹ per night)
                 </label>
               </div>
-              <div className="relative">
-                <input type="number" id="num_units" value={formData.num_units} onChange={handleChange} className="block px-4 pb-2.5 pt-4 w-full text-sm text-slate-900 bg-white rounded-lg border border-slate-200 appearance-none focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 peer" placeholder=" " />
-                <label htmlFor="num_units" className="absolute text-sm text-slate-500 duration-200 transform -translate-y-4 scale-[0.8] top-2 z-10 origin-[0] bg-white px-1 peer-focus:px-1 peer-focus:text-blue-600 peer-placeholder-shown:scale-100 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:top-1/2 peer-focus:top-2 peer-focus:scale-[0.8] peer-focus:-translate-y-4 left-3 cursor-text">
-                  Number of Units Available
-                </label>
+              <div className="flex items-center justify-between px-4 py-2 bg-slate-50 rounded-lg border border-slate-200">
+                <span className="text-xs font-semibold text-slate-600">Total Configured Units:</span>
+                <span className="text-sm font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">{roomUnits.length} Units</span>
               </div>
+            </div>
+          </div>
+
+          {/* Floor & Specific Room Assignment */}
+          <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Assign Floors & Room Numbers</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">Map multiple rooms across different floors for this category</p>
+              </div>
+              <span className="text-xs font-semibold text-slate-500 bg-white px-2.5 py-1 rounded-md border border-slate-200">
+                {roomUnits.length} Room{roomUnits.length === 1 ? '' : 's'}
+              </span>
+            </div>
+
+            {/* Input Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-white p-3 rounded-lg border border-slate-200">
+              <div className="sm:col-span-5">
+                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Select Floor</label>
+                <select 
+                  value={selectedFloor} 
+                  onChange={(e) => setSelectedFloor(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 text-xs font-semibold rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:border-blue-500 focus:bg-white"
+                >
+                  {masterFloors.map(f => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-5">
+                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Room Number</label>
+                <input 
+                  type="text" 
+                  value={roomNumberInput} 
+                  onChange={(e) => setRoomNumberInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddRoomUnit(); } }}
+                  placeholder="e.g. 101 or 101, 102"
+                  className="w-full bg-slate-50 border border-slate-200 text-xs rounded-lg px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white"
+                />
+              </div>
+              <div className="sm:col-span-2 flex items-end">
+                <button
+                  type="button"
+                  onClick={handleAddRoomUnit}
+                  className="w-full py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 font-bold rounded-lg text-xs transition-colors border border-blue-200 cursor-pointer"
+                >
+                  + Add
+                </button>
+              </div>
+            </div>
+
+            {/* List of Assigned Rooms grouped by floor */}
+            <div className="mt-3 flex flex-col gap-2 max-h-40 overflow-y-auto custom-scrollbar pr-1">
+              {roomUnits.length === 0 ? (
+                <div className="text-center py-3 text-xs text-slate-400 bg-white rounded-lg border border-dashed border-slate-200">
+                  No specific rooms added yet. Assign room numbers above.
+                </div>
+              ) : (
+                masterFloors.filter(floor => roomUnits.some(u => u.floor === floor)).map(floor => (
+                  <div key={floor} className="bg-white p-2.5 rounded-lg border border-slate-200 flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-[11px] shrink-0">
+                      {floor}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5 justify-end">
+                      {roomUnits.filter(u => u.floor === floor).map(u => (
+                        <span key={u.id} className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 text-xs font-semibold px-2 py-0.5 rounded-md border border-blue-100">
+                          {u.number}
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveRoomUnit(u.id)}
+                            className="hover:text-red-500 transition-colors text-blue-400 cursor-pointer"
+                            title="Remove room"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 

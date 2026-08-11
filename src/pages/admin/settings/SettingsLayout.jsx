@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Building2, MapPin, Phone, ShieldCheck, CreditCard, Bell, Tag, ChevronDown, Camera, Package, Percent } from 'lucide-react';
+import { Building2, MapPin, Phone, ShieldCheck, CreditCard, Bell, Tag, ChevronDown, Camera, Package, Percent, Layers } from 'lucide-react';
 
 const SettingsLayout = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -31,6 +31,7 @@ const SettingsLayout = () => {
 
   const sidebarLinks = [
     { name: 'Property Information', path: '/admin/settings', icon: Building2, end: true },
+    { name: 'Floor Master', path: '/admin/settings/floors', icon: Layers },
     { name: `Manage Photos (${photosCount})`, path: '/admin/settings/photos', icon: Camera },
     { name: 'Listing Badges', path: '/admin/settings/badges', icon: Tag },
     { name: 'Property Location', path: '/admin/settings/location', icon: MapPin },

@@ -18,7 +18,6 @@ const SuperAdminNavbar = () => {
     { name: 'Dashboard', path: '/super-admin/dashboard', icon: <LayoutDashboard size={20} /> },
     { name: 'Properties', path: '/super-admin/properties', icon: <Building2 size={20} /> },
     { name: 'Users', path: '/super-admin/users', icon: <Users size={20} /> },
-    { name: 'Partners', path: '/super-admin/partners', icon: <UserCircle size={20} /> },
     { name: 'Finance & Subs', path: '/super-admin/finance', icon: <CreditCard size={20} /> },
     { name: 'Platform Settings', path: '/super-admin/settings', icon: <Settings size={20} /> },
     { name: 'Support Tickets', path: '/super-admin/support', icon: <LifeBuoy size={20} /> },
@@ -68,40 +67,50 @@ const SuperAdminNavbar = () => {
       {isMobileMenuOpen && (
         <>
           <div 
-            className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-[99] md:hidden animate-in fade-in duration-200"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-[99] md:hidden animate-in fade-in duration-200"
             onClick={() => setIsMobileMenuOpen(false)}
           />
-          <div className="fixed inset-y-0 left-0 w-72 max-w-[80vw] bg-slate-900 text-slate-300 z-[100] md:hidden flex flex-col shadow-2xl animate-in slide-in-from-left duration-300">
-            <div className="h-16 border-b border-slate-800 flex items-center justify-between px-5">
-              <h1 className="text-xl font-bold text-white tracking-tight">
-                SmartStay <span className="font-light text-slate-400">Admin</span>
+          <div className="fixed inset-y-0 left-0 w-56 max-w-[70vw] bg-slate-900 text-slate-300 z-[100] md:hidden flex flex-col shadow-2xl animate-in slide-in-from-left duration-250 border-r border-slate-800">
+            {/* Drawer Header */}
+            <div className="h-14 border-b border-slate-800 flex items-center justify-between px-4 shrink-0">
+              <h1 className="text-sm font-bold text-white tracking-tight">
+                SmartStay <span className="font-normal text-slate-400">Admin</span>
               </h1>
               <button 
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white rounded-lg transition-colors"
+                className="p-1 text-slate-400 hover:bg-slate-800 hover:text-white rounded-lg transition-colors cursor-pointer"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto py-6 px-3 space-y-1">
+            {/* Navigation Links */}
+            <div className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5 custom-scrollbar">
               {navItems.map((item) => (
                 <NavLink
                   key={item.name}
                   to={item.path}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={({ isActive }) => `
-                    flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors
+                    flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors
                     ${isActive 
-                      ? 'bg-blue-600 text-white shadow-md shadow-blue-900/20' 
-                      : 'hover:bg-slate-800 hover:text-white'
+                      ? 'bg-blue-600 text-white shadow-xs' 
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                     }
                   `}
                 >
-                  {item.icon}
-                  <span>{item.name}</span>
+                  {React.cloneElement(item.icon, { size: 16 })}
+                  <span className="truncate">{item.name}</span>
                 </NavLink>
               ))}
+            </div>
+
+            {/* Compact Footer */}
+            <div className="p-3 border-t border-slate-800 shrink-0">
+              <div className="bg-slate-800/80 rounded-lg p-2.5 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                <p className="text-[11px] text-slate-300 font-medium truncate">Systems Operational</p>
+              </div>
             </div>
           </div>
         </>

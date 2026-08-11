@@ -7,6 +7,7 @@ import {
   Search,
   Plus,
   ChevronRight,
+  ChevronDown,
   HelpCircle,
   BedDouble,
   Users,
@@ -14,6 +15,7 @@ import {
   MoreVertical,
   Edit,
   Trash,
+  Layers,
 } from 'lucide-react';
 
 const ROOM_TYPE_STYLES = {
@@ -43,6 +45,20 @@ const mapApiRoomToRoom = (apiRoom) => {
     ? apiRoom.roomtype.roomtype
     : (apiRoom.roomtype || 'Standard Room');
 
+  const count = Number(apiRoom.units_available || 0);
+
+  // Generate static floor & room assignment distribution
+  const roomUnits = [];
+  const floorsMap = {};
+  for (let i = 0; i < (count || 3); i++) {
+    const floorNum = i < 3 ? '1st Floor' : (i < 6 ? '2nd Floor' : '3rd Floor');
+    const prefix = floorNum.startsWith('1') ? 1 : (floorNum.startsWith('2') ? 2 : 3);
+    const num = `${prefix}0${(i % 3) + 1}`;
+    roomUnits.push({ floor: floorNum, number: num });
+    if (!floorsMap[floorNum]) floorsMap[floorNum] = [];
+    floorsMap[floorNum].push(num);
+  }
+
   return {
     id: String(apiRoom.id),
     name: apiRoom.room_name,
@@ -50,7 +66,9 @@ const mapApiRoomToRoom = (apiRoom) => {
     occupancy: occupancyParts.join(', ') || '—',
     size: `${Number(apiRoom.room_size || 0).toFixed(2)} m²`,
     rate: Number(apiRoom.base_rate || 0),
-    count: Number(apiRoom.units_available || 0),
+    count: count || roomUnits.length,
+    roomUnits,
+    floorsMap,
     status: 'Active',
     room_image: apiRoom.room_image,
     room_view: apiRoom.room_view,
@@ -241,7 +259,29 @@ const Rooms = () => {
                       </div>
                     </td>
                     <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm font-semibold text-blue-600">{formatINR(room.rate)}</td>
-                    <td className="px-3 sm:px-5 py-3 sm:py-4 text-xs sm:text-sm text-slate-600 text-center">{room.count}</td>
+                    <td className="px-3 sm:px-5 py-3 sm:py-4 text-center">
+                      <div className="inline-flex flex-col items-center group/units relative cursor-pointer">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 border border-blue-100 hover:bg-blue-100 transition-colors shadow-xs">
+                          <Layers size={13} className="text-blue-500" />
+                          {room.count} {room.count === 1 ? 'Unit' : 'Units'}
+                        </span>
+                        
+                        {/* Floor mapping breakdown tooltip/popover */}
+                        {room.floorsMap && (
+                          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/units:flex flex-col gap-1.5 p-2.5 bg-slate-900 text-white rounded-xl shadow-xl z-30 min-w-[180px] pointer-events-none text-left">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-700 pb-1">
+                              Floor Distribution
+                            </span>
+                            {Object.entries(room.floorsMap).map(([fl, nums]) => (
+                              <div key={fl} className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-semibold text-slate-300 text-[11px]">{fl}:</span>
+                                <span className="font-mono text-blue-300 font-bold text-[11px]">{nums.join(', ')}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-3 sm:px-5 py-3 sm:py-4">
                       <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-50 text-emerald-600 whitespace-nowrap">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />

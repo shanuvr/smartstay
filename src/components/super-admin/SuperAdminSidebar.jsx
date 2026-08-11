@@ -15,7 +15,6 @@ const SuperAdminSidebar = () => {
     { name: 'Dashboard', path: '/super-admin/dashboard', icon: <LayoutDashboard size={20} /> },
     { name: 'Properties', path: '/super-admin/properties', icon: <Building2 size={20} /> },
     { name: 'Users', path: '/super-admin/users', icon: <Users size={20} /> },
-    { name: 'Partners', path: '/super-admin/partners', icon: <UserCircle size={20} /> },
     { name: 'Finance & Subs', path: '/super-admin/finance', icon: <CreditCard size={20} /> },
     { name: 'Platform Settings', path: '/super-admin/settings', icon: <Settings size={20} /> },
     { name: 'Support Tickets', path: '/super-admin/support', icon: <LifeBuoy size={20} /> },

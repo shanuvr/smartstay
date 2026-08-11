@@ -42,7 +42,8 @@ const PropertyType = () => {
   const handleContinue = (e) => {
     e.preventDefault();
     if (selectedType) {
-      navigate('/list-your-place/details');
+      localStorage.setItem('partner_property_type', selectedType);
+      navigate('/list-your-place/package');
     }
   };
 

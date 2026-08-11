@@ -110,18 +110,41 @@ const SuperAdminUsers = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [selectedState, setSelectedState] = useState('All States');
+  const [selectedDistrict, setSelectedDistrict] = useState('All Districts');
   
   // Modal State
   const [selectedUser, setSelectedUser] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Filter users based on search and status
+  const LOCATIONS = {
+    'Maharashtra': ['Mumbai', 'Pune'],
+    'Gujarat': ['Ahmedabad', 'Surat'],
+    'Delhi': ['New Delhi'],
+    'Telangana': ['Hyderabad'],
+    'Rajasthan': ['Jaipur', 'Udaipur'],
+    'Kerala': ['Alleppey', 'Ernakulam', 'Wayanad', 'Kozhikode'],
+    'Karnataka': ['Bangalore', 'Mysore']
+  };
+
+  const STATES = ['All States', ...Object.keys(LOCATIONS)];
+  
+  const availableDistricts = selectedState === 'All States' 
+    ? ['All Districts', ...Object.values(LOCATIONS).flat()]
+    : ['All Districts', ...LOCATIONS[selectedState]];
+
+  // Filter users based on search, status, state and district
   const filteredUsers = users.filter(user => {
-    const matchesSearch = user.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          user.id.toLowerCase().includes(searchQuery.toLowerCase());
+    const q = searchQuery.toLowerCase();
+    const matchesSearch = user.name.toLowerCase().includes(q) || 
+                          user.email.toLowerCase().includes(q) ||
+                          user.id.toLowerCase().includes(q) ||
+                          (user.location && user.location.toLowerCase().includes(q));
     const matchesStatus = statusFilter === 'All' || user.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesState = selectedState === 'All States' || (user.location && user.location.includes(selectedState));
+    const matchesDistrict = selectedDistrict === 'All Districts' || (user.location && user.location.includes(selectedDistrict));
+    
+    return matchesSearch && matchesStatus && matchesState && matchesDistrict;
   });
 
   // Toggle Status Action
@@ -188,59 +211,100 @@ const SuperAdminUsers = () => {
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         
         {/* Filters Bar */}
-        <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row items-center gap-4 justify-between bg-slate-50/50">
-          <div className="relative w-full sm:w-[350px]">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+        <div className="p-3.5 sm:p-4 border-b border-slate-200 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 sm:gap-4 bg-slate-50/50">
+          <div className="relative w-full xl:w-80">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input 
               type="text" 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by name, email, or ID..." 
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-700 placeholder:text-slate-400 font-medium shadow-sm"
+              placeholder="Search by name, email, ID, or city..." 
+              className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-700 placeholder:text-slate-400 font-medium shadow-2xs"
             />
           </div>
           
-          <div className="flex items-center gap-3 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 shrink-0">
-              <Filter size={14} /> Filter
-            </span>
-            <div className="flex bg-slate-100 p-1 rounded-lg">
-              {['All', 'Active', 'Suspended'].map((status) => (
-                <button
-                  key={status}
-                  onClick={() => setStatusFilter(status)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap ${
-                    statusFilter === status 
-                      ? 'bg-white text-blue-600 shadow-sm border border-slate-200' 
-                      : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 border border-transparent'
-                  }`}
+          <div className="flex items-center gap-2 sm:gap-3 w-full xl:w-auto justify-start sm:justify-end flex-wrap">
+            {/* Filter by State & District side-by-side */}
+            <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
+              {/* State */}
+              <div className="relative flex items-center w-full">
+                <MapPin className="absolute left-2.5 sm:left-3 text-slate-400 pointer-events-none" size={13} />
+                <select
+                  value={selectedState}
+                  onChange={(e) => {
+                    setSelectedState(e.target.value);
+                    setSelectedDistrict('All Districts');
+                  }}
+                  className="w-full sm:w-36 bg-white border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-semibold rounded-xl pl-6 sm:pl-8 pr-6 sm:pr-8 py-2 outline-none cursor-pointer focus:border-blue-500 focus:ring-2 focus:ring-blue-100 shadow-2xs appearance-none truncate"
                 >
-                  {status}
-                </button>
-              ))}
+                  {STATES.map((state) => (
+                    <option key={state} value={state}>
+                      {state}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2 text-slate-400 pointer-events-none" size={13} />
+              </div>
+
+              {/* District */}
+              <div className="relative flex items-center w-full">
+                <MapPin className="absolute left-2.5 sm:left-3 text-slate-400 pointer-events-none" size={13} />
+                <select
+                  value={selectedDistrict}
+                  onChange={(e) => setSelectedDistrict(e.target.value)}
+                  className="w-full sm:w-36 bg-white border border-slate-200 text-slate-700 text-[11px] sm:text-xs font-semibold rounded-xl pl-6 sm:pl-8 pr-6 sm:pr-8 py-2 outline-none cursor-pointer focus:border-blue-500 focus:ring-2 focus:ring-blue-100 shadow-2xs appearance-none truncate"
+                >
+                  {availableDistricts.map((district) => (
+                    <option key={district} value={district}>
+                      {district}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2 text-slate-400 pointer-events-none" size={13} />
+              </div>
+            </div>
+
+            {/* Status Filter */}
+            <div className="flex items-center gap-1.5 w-full sm:w-auto mt-1 sm:mt-0">
+              <div className="inline-flex bg-slate-200/80 p-1 rounded-xl shadow-xs w-full sm:w-auto justify-between sm:justify-start">
+                {['All', 'Active', 'Suspended'].map((status) => (
+                  <button
+                    key={status}
+                    onClick={() => setStatusFilter(status)}
+                    className={`flex-1 sm:flex-none px-3 py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all cursor-pointer text-center ${
+                      statusFilter === status 
+                        ? 'bg-white text-blue-600 shadow-xs' 
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
 
         {/* Table */}
-        <div className="w-full overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[900px]">
+        <div className="w-full overflow-x-auto custom-scrollbar">
+          <table className="w-full text-left border-collapse min-w-[850px]">
             <thead>
-              <tr className="bg-white border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                <th className="px-6 py-4">Guest Details</th>
-                <th className="px-6 py-4">Contact</th>
-                <th className="px-6 py-4 text-center">Bookings</th>
-                <th className="px-6 py-4 text-center">Total Spent</th>
-                <th className="px-6 py-4 text-center">Status</th>
-                <th className="px-6 py-4 text-right">Account Access</th>
+              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th className="px-6 py-3.5">Guest Details</th>
+                <th className="px-6 py-3.5">Contact</th>
+                <th className="px-6 py-3.5">Location</th>
+                <th className="px-6 py-3.5 text-center">Bookings</th>
+                <th className="px-6 py-3.5 text-center">Total Spent</th>
+                <th className="px-6 py-3.5 text-center">Status</th>
+                <th className="px-6 py-3.5 text-right">Account Access</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 text-xs">
               {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-12 text-center text-slate-400">
-                    <UsersIcon className="mx-auto h-12 w-12 text-slate-200 mb-3" />
-                    <p className="text-sm font-medium">No users found matching your criteria.</p>
+                  <td colSpan="7" className="px-6 py-12 text-center text-slate-400">
+                    <UsersIcon className="mx-auto h-10 w-10 text-slate-300 mb-2" />
+                    <p className="text-xs font-semibold">No users found matching your criteria.</p>
                   </td>
                 </tr>
               ) : (
@@ -251,18 +315,24 @@ const SuperAdminUsers = () => {
                     className="hover:bg-slate-50/80 transition-colors group cursor-pointer"
                   >
                     <td className="px-6 py-4">
-                      <div className="flex items-center gap-4">
-                        <img src={user.avatar} alt={user.name} className="w-10 h-10 rounded-full object-cover shadow-sm border border-slate-200" />
+                      <div className="flex items-center gap-3.5">
+                        <img src={user.avatar} alt={user.name} className="w-10 h-10 rounded-full object-cover shadow-2xs border border-slate-200 shrink-0" />
                         <div>
-                          <h3 className="text-[14px] font-bold text-slate-800 group-hover:text-blue-600 transition-colors">{user.name}</h3>
-                          <p className="text-[11px] font-semibold text-slate-400 mt-0.5 font-mono">{user.id}</p>
+                          <h3 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{user.name}</h3>
+                          <p className="text-[10px] font-bold text-slate-400 mt-0.5 font-mono">{user.id}</p>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="flex flex-col gap-1">
-                        <span className="text-sm font-medium text-slate-700">{user.email}</span>
-                        <span className="text-xs font-semibold text-slate-400">{user.phone}</span>
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-xs font-medium text-slate-700">{user.email}</span>
+                        <span className="text-[11px] font-semibold text-slate-400">{user.phone}</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-slate-600 font-medium whitespace-nowrap">
+                      <div className="flex items-center gap-1.5">
+                        <MapPin size={13} className="text-slate-400 shrink-0" />
+                        <span>{user.location}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4 text-center">

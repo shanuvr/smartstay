@@ -25,7 +25,6 @@ import SuperAdminLayout from './layouts/SuperAdminLayout';
 import SuperAdminDashboard from './pages/super-admin/Dashboard';
 import SuperAdminProperties from './pages/super-admin/Properties';
 import SuperAdminUsers from './pages/super-admin/Users';
-import SuperAdminPartners from './pages/super-admin/Partners';
 import SuperAdminFinance from './pages/super-admin/Finance';
 import SuperAdminSettings from './pages/super-admin/Settings';
 import SuperAdminSupport from './pages/super-admin/Support';
@@ -45,6 +44,7 @@ import AdminReviews from './pages/admin/Reviews';
 
 import SettingsLayout from './pages/admin/settings/SettingsLayout';
 import PropertyInformation from './pages/admin/settings/PropertyInformation';
+import FloorMaster from './pages/admin/settings/FloorMaster';
 import ListingBadges from './pages/admin/settings/ListingBadges';
 import PropertyLocation from './pages/admin/settings/PropertyLocation';
 import PaymentSettings from './pages/admin/settings/PaymentSettings';
@@ -107,6 +107,7 @@ function App() {
 
           <Route path="settings" element={<SettingsLayout />}>
             <Route index element={<PropertyInformation />} />
+            <Route path="floors" element={<FloorMaster />} />
             <Route path="photos" element={<ManagePhotos />} />
             <Route path="badges" element={<ListingBadges />} />
             <Route path="location" element={<PropertyLocation />} />
@@ -128,7 +129,6 @@ function App() {
           <Route path="dashboard" element={<SuperAdminDashboard />} />
           <Route path="properties" element={<SuperAdminProperties />} />
           <Route path="users" element={<SuperAdminUsers />} />
-          <Route path="partners" element={<SuperAdminPartners />} />
           <Route path="finance" element={<SuperAdminFinance />} />
           <Route path="settings" element={<SuperAdminSettings />} />
           <Route path="support" element={<SuperAdminSupport />} />

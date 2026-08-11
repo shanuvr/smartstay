@@ -1,19 +1,35 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, ShieldCheck, Zap, ArrowRight, Percent, Sparkles, Building2 } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, Zap, ArrowRight, Percent, Building2, Tag } from 'lucide-react';
 
 const SelectPackage = () => {
   const navigate = useNavigate();
+  const [propertyType, setPropertyType] = useState('hotel');
+
+  useEffect(() => {
+    const savedType = localStorage.getItem('partner_property_type') || 'hotel';
+    setPropertyType(savedType);
+  }, []);
+
+  const ratesByType = {
+    hotel: { name: 'Hotel', commission: 15, payout: 85 },
+    resort: { name: 'Resort', commission: 18, payout: 82 },
+    apartment: { name: 'Apartment / Villa', commission: 12, payout: 88 },
+    homestay: { name: 'Home Stay', commission: 10, payout: 90 },
+    hostel: { name: 'Hostel', commission: 8, payout: 92 },
+  };
+
+  const currentRate = ratesByType[propertyType] || ratesByType.hotel;
 
   const handleContinue = () => {
-    navigate('/list-your-place/type');
+    navigate('/list-your-place/details');
   };
 
   const highlights = [
     {
       icon: Percent,
-      title: '15% Pay-Per-Booking',
-      desc: 'Zero monthly fees or listing charges. You only pay a flat 15% commission when a guest successfully books.'
+      title: `${currentRate.commission}% Pay-Per-Booking`,
+      desc: `Special rate for ${currentRate.name} properties. Zero monthly fees or listing charges. You only pay ${currentRate.commission}% commission on completed stays.`
     },
     {
       icon: Zap,
@@ -23,7 +39,7 @@ const SelectPackage = () => {
     {
       icon: ShieldCheck,
       title: 'Automated Weekly Payouts',
-      desc: 'SmartStay collects guest payments directly and deposits your 85% net earnings directly into your bank account every Monday.'
+      desc: `SmartStay collects guest payments directly and deposits your ${currentRate.payout}% net earnings directly into your bank account every Monday.`
     }
   ];
 
@@ -32,9 +48,14 @@ const SelectPackage = () => {
       
       {/* Header */}
       <div className="mb-4">
-        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mb-1 tracking-tight">Simple Commission Model</h1>
+        <div className="flex items-center gap-2 mb-1.5">
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+            <Tag size={12} /> {currentRate.name} Category
+          </span>
+        </div>
+        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mb-1 tracking-tight">Commission Model for {currentRate.name}</h1>
         <p className="text-xs font-semibold text-slate-500 max-w-xl">
-          List your property completely free. We only earn when you earn.
+          Tailored {currentRate.commission}% commission tier for {currentRate.name.toLowerCase()} listings. Zero upfront costs.
         </p>
       </div>
 

@@ -29,7 +29,7 @@ const BusinessDetails = () => {
 
   const handleContinue = (e) => {
     e.preventDefault();
-    navigate('/list-your-place/package');
+    navigate('/list-your-place/type');
   };
 
   return (
