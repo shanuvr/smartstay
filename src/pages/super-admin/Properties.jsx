@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Search, 
   ChevronLeft, 
@@ -15,189 +15,50 @@ import {
   Layers,
   CheckCircle2,
   AlertCircle,
+  Clock,
+  Ban,
   UserCircle,
   CreditCard,
   TrendingUp,
   ShieldCheck,
   Landmark,
-  BadgePercent
+  BadgePercent,
+  Sparkles,
+  Globe
 } from 'lucide-react';
+import { getMasterProperties, setPropertyApproval } from '../../utils/propertyMaster';
 
 const SuperAdminProperties = () => {
-  // Enhanced Property listings data with Owner & Financial metrics
-  const [properties, setProperties] = useState([
-    {
-      id: 'PROP-1001',
-      name: 'Grand Hyatt Mumbai',
-      location: 'Santacruz East, Mumbai',
-      type: 'Hotel',
-      roomsCount: 547,
-      floorsCount: 8,
-      status: 'Active',
-      image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=200&h=150&fit=crop',
-      fullAddress: 'Off Western Express Highway, Santacruz East, Mumbai, Maharashtra 400055',
-      contactPerson: 'Rajesh Nair (General Manager)',
-      mobile: '+91 98200 11223',
-      email: 'mumbai.grand@hyatt.com',
-      rating: 4.8,
-      // Owner & Money Info
-      ownerName: 'Hyatt Group India Pvt Ltd',
-      ownerEmail: 'partnerships@hyatt.in',
-      ownerPhone: '+91 22 1234 5678',
-      subscriptionPlan: 'Enterprise',
-      kycStatus: 'Verified',
-      totalRevenue: '₹2.85 Cr',
-      platformCommission: '₹42,75,000 (15%)',
-      avgDailyRate: '₹9,200 / night',
-      bankAccount: 'HDFC Bank •••• 8899',
-      payoutStatus: 'Active & Auto-settled',
-    },
-    {
-      id: 'PROP-1002',
-      name: 'Kerala Backwater Resort',
-      location: 'Alleppey, Kerala',
-      type: 'Resort',
-      roomsCount: 38,
-      floorsCount: 3,
-      status: 'Suspended',
-      image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=200&h=150&fit=crop',
-      fullAddress: 'Punnamada Lake, Finishing Point, Alleppey, Kerala 688013',
-      contactPerson: 'Anand Sharma (Owner/Manager)',
-      mobile: '+91 98765 12345',
-      email: 'info@keralabackwaterresort.com',
-      rating: 4.6,
-      // Owner & Money Info
-      ownerName: 'Sharma Hospitality Group',
-      ownerEmail: 'admin@sharma-stays.com',
-      ownerPhone: '+91 98765 12345',
-      subscriptionPlan: 'Premium',
-      kycStatus: 'Verified',
-      totalRevenue: '₹48,50,000',
-      platformCommission: '₹7,27,500 (15%)',
-      avgDailyRate: '₹5,500 / night',
-      bankAccount: 'SBI •••• 1122',
-      payoutStatus: 'On Hold (Suspended)',
-    },
-    {
-      id: 'PROP-1003',
-      name: 'Mountain View Lodge',
-      location: 'Manali, Himachal Pradesh',
-      type: 'Lodge',
-      roomsCount: 18,
-      floorsCount: 3,
-      status: 'Active',
-      image: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=200&h=150&fit=crop',
-      fullAddress: 'Old Manali Village, Near Clubhouse, Manali, HP 175131',
-      contactPerson: 'Vikram Thakur (Property Lead)',
-      mobile: '+91 99887 11223',
-      email: 'stay@mountainviewlodge.in',
-      rating: 4.5,
-      // Owner & Money Info
-      ownerName: 'Himalayan Retreats LLP',
-      ownerEmail: 'contact@himalayan-retreats.in',
-      ownerPhone: '+91 99887 11223',
-      subscriptionPlan: 'Basic',
-      kycStatus: 'Pending',
-      totalRevenue: '₹22,00,000',
-      platformCommission: '₹3,30,000 (15%)',
-      avgDailyRate: '₹3,200 / night',
-      bankAccount: 'ICICI Bank •••• 4455',
-      payoutStatus: 'Active & Auto-settled',
-    },
-    {
-      id: 'PROP-1004',
-      name: 'Goa Beachfront Villa',
-      location: 'Candolim, Goa',
-      type: 'Villa',
-      roomsCount: 12,
-      floorsCount: 2,
-      status: 'Suspended',
-      image: 'https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?w=200&h=150&fit=crop',
-      fullAddress: 'Beach Road, Next to Whispering Palms, Candolim, Goa 403515',
-      contactPerson: 'David Dsouza (Villa Host)',
-      mobile: '+91 91234 98765',
-      email: 'reservations@goabeachfront.com',
-      rating: 4.9,
-      // Owner & Money Info
-      ownerName: 'Goa Stays Ltd',
-      ownerEmail: 'hello@goastays.com',
-      ownerPhone: '+91 91234 98765',
-      subscriptionPlan: 'Premium',
-      kycStatus: 'Verified',
-      totalRevenue: '₹95,00,000',
-      platformCommission: '₹14,25,000 (15%)',
-      avgDailyRate: '₹14,000 / night',
-      bankAccount: 'Axis Bank •••• 7766',
-      payoutStatus: 'On Hold (Suspended)',
-    },
-    {
-      id: 'PROP-1005',
-      name: 'Delhi Airport Transit',
-      location: 'Aerocity, New Delhi',
-      type: 'Hotel',
-      roomsCount: 120,
-      floorsCount: 5,
-      status: 'Active',
-      image: 'https://images.unsplash.com/photo-1551882547-ff40c0d5857a?w=200&h=150&fit=crop',
-      fullAddress: 'Asset Area 4, Hospitality District, Aerocity, Delhi 110037',
-      contactPerson: 'Rohan Verma (Operations)',
-      mobile: '+91 88776 55443',
-      email: 'delhi@quickstays.in',
-      rating: 4.4,
-      // Owner & Money Info
-      ownerName: 'QuickStays Network India',
-      ownerEmail: 'biz@quickstays.in',
-      ownerPhone: '+91 88776 55443',
-      subscriptionPlan: 'Enterprise',
-      kycStatus: 'Verified',
-      totalRevenue: '₹1.95 Cr',
-      platformCommission: '₹29,25,000 (15%)',
-      avgDailyRate: '₹4,800 / night',
-      bankAccount: 'Kotak Bank •••• 3344',
-      payoutStatus: 'Active & Auto-settled',
-    },
-    {
-      id: 'PROP-1006',
-      name: 'Hyatt Regency Pune',
-      location: 'Viman Nagar, Pune',
-      type: 'Hotel',
-      roomsCount: 222,
-      floorsCount: 6,
-      status: 'Active',
-      image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=200&h=150&fit=crop',
-      fullAddress: 'Weikfield IT Park, Nagar Road, Viman Nagar, Pune, Maharashtra 411014',
-      contactPerson: 'Sunil Mehta (Resident Manager)',
-      mobile: '+91 98230 44556',
-      email: 'pune.regency@hyatt.com',
-      rating: 4.7,
-      // Owner & Money Info
-      ownerName: 'Hyatt Group India Pvt Ltd',
-      ownerEmail: 'partnerships@hyatt.in',
-      ownerPhone: '+91 22 1234 5678',
-      subscriptionPlan: 'Enterprise',
-      kycStatus: 'Verified',
-      totalRevenue: '₹1.35 Cr',
-      platformCommission: '₹20,25,000 (15%)',
-      avgDailyRate: '₹7,600 / night',
-      bankAccount: 'HDFC Bank •••• 8899',
-      payoutStatus: 'Active & Auto-settled',
-    },
-  ]);
-
+  const [properties, setProperties] = useState(() => getMasterProperties());
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedState, setSelectedState] = useState('All States');
   const [selectedDistrict, setSelectedDistrict] = useState('All Districts');
   const [selectedProperty, setSelectedProperty] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      setProperties(getMasterProperties());
+    };
+    window.addEventListener('smartstay_properties_updated', handleUpdate);
+    return () => window.removeEventListener('smartstay_properties_updated', handleUpdate);
+  }, []);
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
 
   const LOCATIONS = {
     'Kerala': ['Alleppey', 'Ernakulam', 'Wayanad', 'Kozhikode'],
     'Maharashtra': ['Mumbai', 'Pune'],
-    'Goa': ['North Goa', 'South Goa'],
-    'Delhi': ['New Delhi'],
+    'Goa': ['North Goa', 'South Goa', 'Candolim'],
+    'Delhi': ['New Delhi', 'Aerocity'],
     'Rajasthan': ['Jaipur'],
-    'Himachal Pradesh': ['Manali', 'Shimla']
+    'Himachal Pradesh': ['Manali', 'Shimla'],
+    'Karnataka': ['Madikeri', 'Bangalore']
   };
 
   const STATES = ['All States', ...Object.keys(LOCATIONS)];
@@ -214,10 +75,19 @@ const SuperAdminProperties = () => {
                           prop.location.toLowerCase().includes(q) ||
                           prop.type.toLowerCase().includes(q) ||
                           prop.ownerName.toLowerCase().includes(q);
-    const matchesStatus = statusFilter === 'All' || prop.status === statusFilter;
     
-    // We do basic string matching for state and district against location string
-    const matchesState = selectedState === 'All States' || prop.location.includes(selectedState) || prop.fullAddress.includes(selectedState);
+    let matchesStatus = true;
+    if (statusFilter === 'All') {
+      // In "All", only show live/approved and suspended properties, NOT pending new ones
+      matchesStatus = prop.status !== 'Pending Approval';
+    } else if (statusFilter === 'Pending Approval') {
+      // Show ONLY new/pending listings
+      matchesStatus = prop.status === 'Pending Approval';
+    } else if (statusFilter === 'Suspended') {
+      matchesStatus = prop.status === 'Suspended';
+    }
+    
+    const matchesState = selectedState === 'All States' || prop.location.includes(selectedState) || (prop.fullAddress && prop.fullAddress.includes(selectedState));
     const matchesDistrict = selectedDistrict === 'All Districts' || prop.location.includes(selectedDistrict);
 
     return matchesSearch && matchesStatus && matchesState && matchesDistrict;
@@ -225,15 +95,30 @@ const SuperAdminProperties = () => {
 
   // KPI calculations
   const totalCount = properties.length;
-  const activeCount = properties.filter(p => p.status === 'Active').length;
-  const suspendedCount = properties.filter(p => p.status === 'Suspended').length;
-  const totalRooms = properties.reduce((acc, p) => acc + p.roomsCount, 0);
+  const approvedCount = properties.filter(p => p.status === 'Approved' || p.status === 'Active').length;
+  const pendingCount = properties.filter(p => p.status === 'Pending Approval').length;
+  const totalRooms = properties.reduce((acc, p) => acc + (p.roomsCount || 0), 0);
 
-  // Toggle Property Status
-  const handleToggleStatus = (id, currentStatus, e) => {
-    e.stopPropagation();
-    const newStatus = currentStatus === 'Active' ? 'Suspended' : 'Active';
-    setProperties(properties.map(p => p.id === id ? { ...p, status: newStatus } : p));
+  // Approve Property Action
+  const handleApprove = (id, propertyName, e) => {
+    if (e) e.stopPropagation();
+    const updated = setPropertyApproval(id, 'Approved');
+    setProperties(updated);
+    if (selectedProperty && selectedProperty.id === id) {
+      setSelectedProperty({ ...selectedProperty, status: 'Approved', payoutStatus: 'Active & Auto-settled' });
+    }
+    showToast(`✓ "${propertyName}" has been APPROVED! It is now live on the public Home page.`);
+  };
+
+  // Suspend / Reject Property Action
+  const handleSuspend = (id, propertyName, e) => {
+    if (e) e.stopPropagation();
+    const updated = setPropertyApproval(id, 'Suspended');
+    setProperties(updated);
+    if (selectedProperty && selectedProperty.id === id) {
+      setSelectedProperty({ ...selectedProperty, status: 'Suspended', payoutStatus: 'On Hold (Suspended)' });
+    }
+    showToast(`Listing for "${propertyName}" has been suspended.`);
   };
 
   const openModal = (property) => {
@@ -248,75 +133,147 @@ const SuperAdminProperties = () => {
       case 'Premium':
         return <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Premium</span>;
       default:
-        return <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Basic</span>;
+        return <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">{plan || 'Standard'}</span>;
     }
   };
 
+  const renderStatusBadge = (status) => {
+    if (status === 'Approved' || status === 'Active') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          Active
+        </span>
+      );
+    }
+    if (status === 'Pending Approval') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+          Pending
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-slate-500 bg-slate-100 border border-slate-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+        Suspended
+      </span>
+    );
+  };
+
   return (
-    <div className="animate-in fade-in duration-300">
+    <div className="space-y-4 sm:space-y-6 max-w-[1400px] mx-auto pb-10">
       
-      {/* Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed top-5 right-5 z-[150] bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 animate-in fade-in slide-in-from-top-4 max-w-md">
+          <div className="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center shrink-0">
+            <CheckCircle2 size={18} />
+          </div>
+          <p className="text-xs font-semibold text-slate-100">{toastMessage}</p>
+        </div>
+      )}
+
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Properties</h1>
-          <p className="text-sm text-slate-500 mt-1">Manage and monitor all hotel and property listings across the platform.</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">Properties Management</h1>
+          <p className="text-xs text-slate-500 font-medium mt-0.5">
+            Review, approve, and manage partner listings across all states
+          </p>
+        </div>
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-xs font-bold shadow-2xs">
+          <Globe size={14} /> Only Approved listings appear on the public Home page
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        {/* Total Properties */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider truncate">Total Properties</span>
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <Building2 size={18} />
+      {/* KPI Cards Grid */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {/* Total Properties / All */}
+        <div 
+          onClick={() => setStatusFilter('All')}
+          className={`bg-white p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer shadow-xs flex flex-col justify-between ${
+            statusFilter === 'All' ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200/80 hover:border-slate-300'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] sm:text-xs font-bold text-slate-500">Live Properties</span>
+            <div className="p-1.5 sm:p-2 bg-blue-50 text-blue-600 rounded-xl">
+              <Building2 size={16} />
             </div>
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">{totalCount}</p>
+          <div className="mt-2 sm:mt-3">
+            <h3 className="text-lg sm:text-2xl font-black text-slate-800">{approvedCount}</h3>
+            <p className="text-[10px] text-slate-400 font-medium mt-0.5">Active on platform</p>
+          </div>
         </div>
 
-        {/* Active Listings */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider truncate">Active Listings</span>
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <CheckCircle2 size={18} />
+        {/* Pending Approval */}
+        <div 
+          onClick={() => setStatusFilter('Pending Approval')}
+          className={`bg-white p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer shadow-xs flex flex-col justify-between ${
+            statusFilter === 'Pending Approval' ? 'border-amber-500 ring-2 ring-amber-100 bg-amber-50/20' : 'border-amber-200/80 hover:border-amber-300'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] sm:text-xs font-bold text-amber-700 flex items-center gap-1">
+              <span>New Pending</span>
+              {pendingCount > 0 && (
+                <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+              )}
+            </span>
+            <div className="p-1.5 sm:p-2 bg-amber-50 text-amber-600 rounded-xl">
+              <Clock size={16} />
             </div>
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-emerald-600 tracking-tight">{activeCount}</p>
+          <div className="mt-2 sm:mt-3">
+            <h3 className="text-lg sm:text-2xl font-black text-amber-600">{pendingCount}</h3>
+            <p className="text-[10px] text-amber-600/80 font-medium mt-0.5">Awaiting approval</p>
+          </div>
         </div>
 
         {/* Suspended */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider truncate">Suspended</span>
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-              <AlertCircle size={18} />
+        <div 
+          onClick={() => setStatusFilter('Suspended')}
+          className={`bg-white p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer shadow-xs flex flex-col justify-between ${
+            statusFilter === 'Suspended' ? 'border-rose-500 ring-2 ring-rose-100' : 'border-slate-200/80 hover:border-slate-300'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] sm:text-xs font-bold text-slate-500">Suspended</span>
+            <div className="p-1.5 sm:p-2 bg-rose-50 text-rose-600 rounded-xl">
+              <Ban size={16} />
             </div>
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-rose-600 tracking-tight">{suspendedCount}</p>
+          <div className="mt-2 sm:mt-3">
+            <h3 className="text-lg sm:text-2xl font-black text-slate-800">{properties.filter(p => p.status === 'Suspended').length}</h3>
+            <p className="text-[10px] text-slate-400 font-medium mt-0.5">Hidden properties</p>
+          </div>
         </div>
 
-        {/* Total Inventory */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between transition-all hover:shadow-sm">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider truncate">Total Inventory</span>
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-              <Layers size={18} />
+        {/* Total Rooms Capacity */}
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] sm:text-xs font-bold text-slate-500">Total Rooms</span>
+            <div className="p-1.5 sm:p-2 bg-purple-50 text-purple-600 rounded-xl">
+              <Layers size={16} />
             </div>
           </div>
-          <div>
-            <p className="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">{totalRooms} <span className="text-xs sm:text-sm font-semibold text-slate-500">Rooms</span></p>
+          <div className="mt-2 sm:mt-3">
+            <h3 className="text-lg sm:text-2xl font-black text-slate-800">{totalRooms}</h3>
+            <p className="text-[10px] text-slate-400 font-medium mt-0.5">Room capacity</p>
           </div>
         </div>
       </div>
 
-      {/* Main Table Card */}
-      <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+      {/* Main Table Container */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
         
-        {/* Search & Filter Bar */}
-        <div className="p-3.5 sm:p-4 border-b border-slate-200 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 sm:gap-4 bg-slate-50/50">
+        {/* Controls / Filter Bar */}
+        <div className="p-3 sm:p-4 border-b border-slate-200 flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3">
+          
+          {/* Search Box */}
           <div className="relative w-full xl:w-80">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input 
@@ -329,7 +286,7 @@ const SuperAdminProperties = () => {
           </div>
           
           <div className="flex items-center gap-2 sm:gap-3 w-full xl:w-auto justify-start sm:justify-end flex-wrap">
-            {/* Filter by State & District side-by-side */}
+            {/* Filter by State & District side-by-side on mobile */}
             <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
               {/* State */}
               <div className="relative flex items-center w-full">
@@ -369,22 +326,46 @@ const SuperAdminProperties = () => {
               </div>
             </div>
 
-            {/* Status Filter */}
+            {/* Status Filter Tabs */}
             <div className="flex items-center gap-1.5 w-full sm:w-auto mt-1 sm:mt-0">
               <div className="inline-flex bg-slate-200/80 p-1 rounded-xl shadow-xs w-full sm:w-auto justify-between sm:justify-start">
-                {['All', 'Active', 'Suspended'].map((status) => (
-                  <button
-                    key={status}
-                    onClick={() => setStatusFilter(status)}
-                    className={`flex-1 sm:flex-none px-3 py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all cursor-pointer text-center ${
-                      statusFilter === status 
-                        ? 'bg-white text-blue-600 shadow-xs' 
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {status}
-                  </button>
-                ))}
+                <button
+                  onClick={() => setStatusFilter('All')}
+                  className={`flex-1 sm:flex-none px-3.5 py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all cursor-pointer text-center ${
+                    statusFilter === 'All'
+                      ? 'bg-white text-blue-600 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  All
+                </button>
+                <button
+                  onClick={() => setStatusFilter('Pending Approval')}
+                  className={`flex-1 sm:flex-none px-3.5 py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all cursor-pointer text-center flex items-center justify-center gap-1.5 ${
+                    statusFilter === 'Pending Approval'
+                      ? 'bg-amber-500 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>Pending</span>
+                  {pendingCount > 0 && (
+                    <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                      statusFilter === 'Pending Approval' ? 'bg-white text-amber-600' : 'bg-amber-100 text-amber-700'
+                    }`}>
+                      {pendingCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  onClick={() => setStatusFilter('Suspended')}
+                  className={`flex-1 sm:flex-none px-3.5 py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all cursor-pointer text-center ${
+                    statusFilter === 'Suspended'
+                      ? 'bg-white text-blue-600 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Suspended
+                </button>
               </div>
             </div>
           </div>
@@ -392,15 +373,15 @@ const SuperAdminProperties = () => {
 
         {/* Table */}
         <div className="w-full overflow-x-auto custom-scrollbar">
-          <table className="w-full text-left border-collapse min-w-[650px]">
+          <table className="w-full text-left border-collapse min-w-[680px]">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                <th className="px-4 sm:px-6 py-3.5">Property</th>
-                <th className="px-4 sm:px-6 py-3.5">Location</th>
-                <th className="px-4 sm:px-6 py-3.5 text-center">Type</th>
-                <th className="px-4 sm:px-6 py-3.5 text-center">Inventory</th>
-                <th className="px-4 sm:px-6 py-3.5 text-center">Status</th>
-                <th className="px-4 sm:px-6 py-3.5 text-right">Actions</th>
+              <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th className="w-[30%] px-3.5 sm:px-4 py-3">Property</th>
+                <th className="w-[22%] px-3 sm:px-4 py-3">Location</th>
+                <th className="w-[12%] px-2 sm:px-3 py-3 text-center">Type</th>
+                <th className="w-[12%] px-2 sm:px-3 py-3 text-center">Inventory</th>
+                <th className="w-[12%] px-2 sm:px-3 py-3 text-center">Status</th>
+                <th className="w-[12%] px-3 sm:px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
@@ -412,67 +393,72 @@ const SuperAdminProperties = () => {
                   </td>
                 </tr>
               ) : (
-                filteredProperties.map((property) => (
-                  <tr 
-                    key={property.id} 
-                    onClick={() => openModal(property)}
-                    className="hover:bg-slate-50/80 transition-colors group cursor-pointer"
-                  >
-                    <td className="px-4 sm:px-6 py-3.5 sm:py-4">
-                      <div className="flex items-center gap-3">
-                        <img 
-                          src={property.image} 
-                          alt={property.name} 
-                          className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover border border-slate-200 shadow-2xs shrink-0" 
-                        />
-                        <div>
-                          <h3 className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors text-xs sm:text-sm">{property.name}</h3>
-                          <p className="text-[10px] font-bold text-slate-400 font-mono mt-0.5">{property.id}</p>
+                filteredProperties.map((property) => {
+                  const isPending = property.status === 'Pending Approval';
+                  return (
+                    <tr 
+                      key={property.id} 
+                      onClick={() => openModal(property)}
+                      className="hover:bg-slate-50/80 transition-colors group cursor-pointer"
+                    >
+                      <td className="px-3.5 sm:px-4 py-2.5 sm:py-3">
+                        <div className="flex items-center gap-2.5">
+                          <img 
+                            src={property.image} 
+                            alt={property.name} 
+                            className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-cover border border-slate-200 shadow-2xs shrink-0" 
+                          />
+                          <div className="min-w-0">
+                            <h3 className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors text-xs sm:text-[13px] truncate">{property.name}</h3>
+                            <p className="text-[10px] font-bold text-slate-400 font-mono mt-0.5">{property.id}</p>
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-4 sm:px-6 py-3.5 sm:py-4 text-slate-600 font-medium whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        <MapPin size={13} className="text-slate-400 shrink-0" />
-                        <span>{property.location}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 sm:px-6 py-3.5 sm:py-4 text-center whitespace-nowrap">
-                      <span className="bg-slate-100 text-slate-700 font-bold px-2.5 py-1 rounded-md text-[10px] sm:text-[11px]">
-                        {property.type}
-                      </span>
-                    </td>
-                    <td className="px-4 sm:px-6 py-3.5 sm:py-4 text-center font-medium text-slate-600 whitespace-nowrap">
-                      {property.roomsCount} Rooms <span className="text-slate-400">({property.floorsCount} Fl)</span>
-                    </td>
-                    <td className="px-4 sm:px-6 py-3.5 sm:py-4 text-center whitespace-nowrap">
-                      <button 
-                        onClick={(e) => handleToggleStatus(property.id, property.status, e)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold transition-colors cursor-pointer ${
-                          property.status === 'Active'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
-                            : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
-                        }`}
-                        title="Click to toggle status"
-                      >
-                        <span className={`w-1.5 h-1.5 rounded-full ${property.status === 'Active' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                        {property.status}
-                      </button>
-                    </td>
-                    <td className="px-4 sm:px-6 py-3.5 sm:py-4 text-right whitespace-nowrap">
-                      <button 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openModal(property);
-                        }}
-                        className="p-1.5 sm:p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
-                        title="View Details"
-                      >
-                        <Eye size={16} />
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-slate-600 font-medium whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 truncate">
+                          <MapPin size={13} className="text-slate-400 shrink-0" />
+                          <span className="truncate">{property.location}</span>
+                        </div>
+                      </td>
+                      <td className="px-2 sm:px-3 py-2.5 sm:py-3 text-center whitespace-nowrap">
+                        <span className="bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded text-[10px] sm:text-[11px]">
+                          {property.type}
+                        </span>
+                      </td>
+                      <td className="px-2 sm:px-3 py-2.5 sm:py-3 text-center font-medium text-slate-600 whitespace-nowrap text-xs">
+                        {property.roomsCount} Rms <span className="text-slate-400">({property.floorsCount} Fl)</span>
+                      </td>
+                      <td className="px-2 sm:px-3 py-2.5 sm:py-3 text-center whitespace-nowrap">
+                        {renderStatusBadge(property.status)}
+                      </td>
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1.5">
+                          
+                          {/* ONLY for new / pending properties: show the Approve button at the end */}
+                          {isPending && (
+                            <button 
+                              onClick={(e) => handleApprove(property.id, property.name, e)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[11px] transition-all shadow-xs active:scale-95 cursor-pointer"
+                              title="Approve Listing"
+                            >
+                              <CheckCircle2 size={12} />
+                              <span>Approve</span>
+                            </button>
+                          )}
+
+                          {/* View Modal */}
+                          <button 
+                            onClick={() => openModal(property)}
+                            className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                            title="View Property & Financial Details"
+                          >
+                            <Eye size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -481,14 +467,14 @@ const SuperAdminProperties = () => {
         {/* Footer */}
         <div className="p-3 sm:p-4 border-t border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs font-semibold text-slate-500">
           <div>Showing <span className="text-slate-800 font-bold">{filteredProperties.length}</span> of {properties.length} properties</div>
-          <div className="text-[11px] text-slate-400">Platform Properties Directory</div>
+          <div className="text-[11px] text-slate-400">Live platform sync enabled</div>
         </div>
 
       </div>
 
-      {/* Property Details Modal with Owner & Money Details */}
+      {/* Property Details Modal with Owner & Approval Flow */}
       {isModalOpen && selectedProperty && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95">
             
             {/* Modal Hero Header */}
@@ -514,13 +500,41 @@ const SuperAdminProperties = () => {
                   </p>
                 </div>
                 <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 shrink-0">
-                  <span className={`px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold shadow-sm ${selectedProperty.status === 'Active' ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}`}>
-                    {selectedProperty.status}
-                  </span>
+                  {renderStatusBadge(selectedProperty.status)}
                   <p className="text-[10px] text-slate-300 font-mono">{selectedProperty.id}</p>
                 </div>
               </div>
             </div>
+
+            {/* Approval Callout Banner inside Modal */}
+            {(selectedProperty.status === 'Pending Approval' || selectedProperty.status === 'Suspended') ? (
+              <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2 text-amber-800 text-xs font-semibold">
+                  <Clock size={16} className="text-amber-600 shrink-0" />
+                  <span>This property is currently <strong>not visible</strong> on the public Home page.</span>
+                </div>
+                <button
+                  onClick={() => handleApprove(selectedProperty.id, selectedProperty.name)}
+                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition-all shadow-sm active:scale-95 flex items-center gap-1.5 shrink-0 cursor-pointer"
+                >
+                  <CheckCircle2 size={14} />
+                  <span>Approve & Publish</span>
+                </button>
+              </div>
+            ) : (
+              <div className="bg-emerald-50 border-b border-emerald-200 px-4 sm:px-6 py-2 flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2 text-emerald-800 text-xs font-semibold">
+                  <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                  <span>Listing is <strong>Approved & Live</strong> on the public Home page.</span>
+                </div>
+                <button
+                  onClick={() => handleSuspend(selectedProperty.id, selectedProperty.name)}
+                  className="text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+                >
+                  Suspend Listing
+                </button>
+              </div>
+            )}
 
             {/* Modal Body with Money & Owner Details */}
             <div className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs custom-scrollbar">
@@ -617,7 +631,25 @@ const SuperAdminProperties = () => {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end">
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+              <div>
+                {(selectedProperty.status === 'Pending Approval' || selectedProperty.status === 'Suspended') ? (
+                  <button
+                    onClick={() => handleApprove(selectedProperty.id, selectedProperty.name)}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-all cursor-pointer shadow-sm flex items-center gap-1.5 active:scale-95"
+                  >
+                    <CheckCircle2 size={15} />
+                    <span>Approve Listing</span>
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => handleSuspend(selectedProperty.id, selectedProperty.name)}
+                    className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-xl text-xs transition-colors cursor-pointer"
+                  >
+                    Suspend Listing
+                  </button>
+                )}
+              </div>
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer shadow-xs"

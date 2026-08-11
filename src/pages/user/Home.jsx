@@ -1,8 +1,9 @@
-import { useState, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CheckCircle2, MapPin, Star, Sparkles, Building2, ShieldCheck } from 'lucide-react';
 import UserLayout from '../../layouts/Userlayout';
 import TawkToChat from '../../components/user/TawkToChat';
+import { getApprovedProperties } from '../../utils/propertyMaster';
 
 const getDaysInMonth = (year, month) => {
     return new Date(year, month + 1, 0).getDate();
@@ -86,9 +87,24 @@ export default function Home() {
     const [children, setChildren] = useState(0);
     const [rooms, setRooms] = useState(1);
     const [withPets, setWithPets] = useState(false);
+    const [approvedListings, setApprovedListings] = useState(() => getApprovedProperties());
 
     const propertyScrollRef = useRef(null);
     const premiumScrollRef = useRef(null);
+    const approvedScrollRef = useRef(null);
+
+    useEffect(() => {
+        const handleUpdate = () => {
+            setApprovedListings(getApprovedProperties());
+        };
+        window.addEventListener('smartstay_properties_updated', handleUpdate);
+        return () => window.removeEventListener('smartstay_properties_updated', handleUpdate);
+    }, []);
+
+    const scrollApproved = (dir) => {
+        if (!approvedScrollRef.current) return;
+        approvedScrollRef.current.scrollBy({ left: dir * 320, behavior: 'smooth' });
+    };
 
     const scrollProperties = (dir) => {
         if (!propertyScrollRef.current) return;
