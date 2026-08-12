@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Navigation, Map } from 'lucide-react';
+import { MapPin, Navigation, Map, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import api from '../../../api/axios';
 
 // Helper component for floating label input
 const FloatingInput = ({ type = 'text', id, label, value, onChange, required = false, className = '' }) => (
@@ -28,6 +29,7 @@ const PropertyDetails = () => {
   const navigate = useNavigate();
   
   const [formData, setFormData] = useState({
+    propertyName: '',
     location: '',
     subLocation: '',
     pincode: '',
@@ -42,16 +44,77 @@ const PropertyDetails = () => {
     gstNumber: ''
   });
 
+  const [isSaving, setIsSaving] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const [toastType, setToastType] = useState('success');
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastSubMessage, setToastSubMessage] = useState('');
+  const [isLocating, setIsLocating] = useState(false);
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleContinue = (e) => {
-    e.preventDefault();
-    navigate('/list-your-place/payment');
+  const showNotification = (type, message, subMessage = '') => {
+    setToastType(type);
+    setToastMessage(message);
+    setToastSubMessage(subMessage);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
   };
 
-  const [isLocating, setIsLocating] = useState(false);
+  const handleContinue = async (e) => {
+    e.preventDefault();
+
+    const businessOwnerId = localStorage.getItem('business_owner_id');
+    const propertyTypePk = localStorage.getItem('partner_property_type_pk');
+
+    if (!businessOwnerId || !propertyTypePk) {
+      showNotification('error', 'Missing Session Data', 'Please complete the previous registration steps first');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const payload = {
+        property_type: parseInt(propertyTypePk, 10),
+        business_owner_id: parseInt(businessOwnerId, 10),
+        property_name: formData.propertyName.trim(),
+        location: formData.location.trim(),
+        sub_location: formData.subLocation.trim(),
+        pincode: formData.pincode.trim(),
+        district: formData.district.trim(),
+        state: formData.state.trim(),
+        country: formData.country.trim(),
+        latitude: formData.latitude ? parseFloat(formData.latitude) : null,
+        longitude: formData.longitude ? parseFloat(formData.longitude) : null,
+        full_address: formData.fullAddress.trim(),
+        contact_person: formData.contactPerson.trim(),
+        mobile_number: formData.mobileNumber.trim(),
+        gst_number: formData.gstNumber.trim()
+      };
+
+      const response = await api.post('/addpropertydetails/', payload);
+
+      if (response.data?.id) {
+        localStorage.setItem('partner_property_id', response.data.id.toString());
+      }
+      if (response.data?.property_name) {
+        localStorage.setItem('partner_property_name', response.data.property_name);
+      }
+
+      showNotification('success', 'Details Saved', 'Redirecting to payment...');
+
+      setTimeout(() => {
+        navigate('/list-your-place/payment');
+      }, 800);
+    } catch (error) {
+      const errorMsg = error.response?.data?.detail || 'Failed to save property details. Please try again.';
+      showNotification('error', 'Save Failed', errorMsg);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
@@ -66,7 +129,7 @@ const PropertyDetails = () => {
       const lon = position.coords.longitude;
       
       try {
-        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`);
+        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=en`);
         const data = await response.json();
         
         const address = data.address || {};
@@ -99,7 +162,30 @@ const PropertyDetails = () => {
 
 
   return (
-    <div className="p-6 sm:p-8 flex flex-col justify-start overflow-y-auto h-full scrollbar-thin scrollbar-thumb-slate-200 bg-white">
+    <div className="p-6 sm:p-8 flex flex-col justify-start overflow-y-auto h-full scrollbar-thin scrollbar-thumb-slate-200 bg-white relative">
+
+      {/* Toast Notification */}
+      {showToast && (
+        <div className={`absolute top-4 right-4 px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 animate-in fade-in slide-in-from-top-4 z-50 ${
+          toastType === 'success'
+            ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
+            : 'bg-red-50 border border-red-200 text-red-700'
+        }`}>
+          {toastType === 'success' ? (
+            <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
+          ) : (
+            <AlertCircle className="w-5 h-5 text-red-500 shrink-0" />
+          )}
+          <div className="flex flex-col">
+            <span className="text-sm font-bold">{toastMessage}</span>
+            {toastSubMessage && (
+              <span className={`text-xs font-semibold ${
+                toastType === 'success' ? 'text-emerald-600/80' : 'text-red-600/80'
+              }`}>{toastSubMessage}</span>
+            )}
+          </div>
+        </div>
+      )}
       
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -218,9 +304,15 @@ const PropertyDetails = () => {
         <div className="flex justify-end pt-4 border-t border-slate-100 shrink-0">
           <button
             type="submit"
-            className="bg-[#2563eb] hover:bg-blue-700 text-white text-xs font-bold px-8 py-3 rounded-xl transition-all shadow-md active:scale-[0.98]"
+            disabled={isSaving}
+            className={`text-white text-xs font-bold px-8 py-3 rounded-xl transition-all shadow-md active:scale-[0.98] flex items-center gap-2 ${
+              isSaving
+                ? 'bg-slate-300 cursor-not-allowed'
+                : 'bg-[#2563eb] hover:bg-blue-700'
+            }`}
           >
-            Continue to Payment
+            {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+            {isSaving ? 'Saving...' : 'Continue to Payment'}
           </button>
         </div>
 

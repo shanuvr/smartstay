@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, CheckCircle2, ShieldCheck, ArrowRight, Wallet, Info } from 'lucide-react';
+import { Building2, CheckCircle2, ShieldCheck, ArrowRight, Wallet, Info, Loader2, AlertCircle } from 'lucide-react';
+import api from '../../../api/axios';
 
 const FloatingInput = ({ type = 'text', id, label, required = false, value, onChange }) => (
   <div className="relative">
@@ -28,6 +29,10 @@ const Payment = () => {
   const [payoutMethod, setPayoutMethod] = useState('bank');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const [toastType, setToastType] = useState('success');
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastSubMessage, setToastSubMessage] = useState('');
 
   const [bankData, setBankData] = useState({
     accountName: '',
@@ -41,38 +46,111 @@ const Payment = () => {
     setBankData({ ...bankData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const showNotification = (type, message, subMessage = '') => {
+    setToastType(type);
+    setToastMessage(message);
+    setToastSubMessage(subMessage);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    const businessOwnerId = localStorage.getItem('business_owner_id');
+    if (!businessOwnerId) {
+      showNotification('error', 'Missing Session Data', 'Please complete the previous registration steps first');
+      return;
+    }
+
     setIsSubmitting(true);
     
-    // Mock processing
-    setTimeout(() => {
+    try {
+      let payload;
+      
+      if (payoutMethod === 'bank') {
+        payload = {
+          business_owner_id: parseInt(businessOwnerId, 10),
+          payment_method: 'Bank Transfer',
+          account_holder_name: bankData.accountName.trim(),
+          bank_name: bankData.bankName.trim(),
+          ifsc_code: bankData.ifscCode.trim(),
+          account_number: bankData.accountNumber.trim(),
+          upiid: bankData.upiId.trim()
+        };
+      } else {
+        payload = {
+          business_owner_id: parseInt(businessOwnerId, 10),
+          payment_method: 'UPI',
+          upiid: bankData.upiId.trim()
+        };
+      }
+
+      const response = await api.post('/payout-details/', payload);
+
+      if (response.data?.payout_details_id) {
+        localStorage.setItem('payout_details_id', response.data.payout_details_id.toString());
+      }
+      if (response.data?.detail) {
+        showNotification('success', 'Details Saved', response.data.detail);
+      }
+
       setIsSubmitting(false);
       setIsSuccess(true);
-      
-      setTimeout(() => {
-        navigate('/admin/dashboard');
-      }, 3000);
-    }, 1500);
+    } catch (error) {
+      setIsSubmitting(false);
+      const errorMsg = error.response?.data?.detail || 'Failed to save payout details. Please try again.';
+      showNotification('error', 'Save Failed', errorMsg);
+    }
   };
 
   if (isSuccess) {
     return (
       <div className="p-6 sm:p-8 flex flex-col items-center justify-center h-full bg-white text-center">
-        <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mb-6 shadow-sm">
-          <CheckCircle2 className="w-10 h-10 text-emerald-600" />
+        <div className="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center mb-6 shadow-sm">
+          <CheckCircle2 className="w-12 h-12 text-emerald-600" />
         </div>
-        <h1 className="text-3xl font-extrabold text-slate-900 mb-2 tracking-tight">Property Registration Complete!</h1>
-        <p className="text-sm font-semibold text-slate-500 mb-8 max-w-md">
-          Your property has been registered on SmartStay with zero upfront fees. Your billing account is linked for automatic commission payments.
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-3 tracking-tight">Registration Submitted Successfully!</h1>
+        <p className="text-sm font-semibold text-slate-500 mb-4 max-w-md">
+          Your property registration and billing details have been submitted for review.
         </p>
-        <p className="text-xs font-bold animate-pulse text-[#2563eb]">Redirecting to your Admin Dashboard...</p>
+        <div className="bg-blue-50 border border-blue-200 rounded-xl px-6 py-4 mb-4 max-w-md">
+          <p className="text-sm font-bold text-[#2563eb] mb-1">
+            What happens next?
+          </p>
+          <p className="text-xs font-semibold text-blue-600/90">
+            You will receive a confirmation email once the portal owner approves your property listing.
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="p-6 sm:p-8 flex flex-col justify-start overflow-y-auto h-full scrollbar-thin scrollbar-thumb-slate-200 bg-white">
+    <div className="p-6 sm:p-8 flex flex-col justify-start overflow-y-auto h-full scrollbar-thin scrollbar-thumb-slate-200 bg-white relative">
+      
+      {/* Toast Notification */}
+      {showToast && (
+        <div className={`absolute top-4 right-4 px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 animate-in fade-in slide-in-from-top-4 z-50 ${
+          toastType === 'success'
+            ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
+            : 'bg-red-50 border border-red-200 text-red-700'
+        }`}>
+          {toastType === 'success' ? (
+            <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+          ) : (
+            <AlertCircle className="w-5 h-5 text-red-500 shrink-0" />
+          )}
+          <div className="flex flex-col">
+            <span className="text-sm font-bold">{toastMessage}</span>
+            {toastSubMessage && (
+              <span className={`text-xs font-semibold ${
+                toastType === 'success' ? 'text-emerald-600/80' : 'text-red-600/80'
+              }`}>{toastSubMessage}</span>
+            )}
+          </div>
+        </div>
+      )}
       
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-6">
@@ -136,6 +214,7 @@ const Payment = () => {
                   <FloatingInput id="ifscCode" label="IFSC Code" value={bankData.ifscCode} onChange={handleChange} required />
                 </div>
                 <FloatingInput id="accountNumber" label="Account Number" type="password" value={bankData.accountNumber} onChange={handleChange} required />
+                <FloatingInput id="upiId" label="UPI VPA ID (Optional for Bank)" value={bankData.upiId} onChange={handleChange} />
               </div>
             )}
 
@@ -152,7 +231,7 @@ const Payment = () => {
               className="w-full bg-[#2563eb] hover:bg-blue-700 text-white text-sm font-bold px-8 py-3.5 rounded-xl transition-all shadow-md active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-70 mt-6"
             >
               {isSubmitting ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
                 <>
                   <span>Save Billing Details & Finish Listing</span>

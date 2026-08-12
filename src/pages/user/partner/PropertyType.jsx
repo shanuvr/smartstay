@@ -1,9 +1,24 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Home, Tent, Building, BedDouble, CheckCircle2 } from 'lucide-react';
+import { Building2, Home, Tent, Building, BedDouble, CheckCircle2, Users, Castle, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import api from '../../../api/axios';
+
+const PROPERTY_TYPE_PK_MAP = {
+  hotel: 1,
+  apartment: 2,
+  resort: 3,
+  villas: 4,
+  club_house: 5,
+  hostel: 6
+};
 
 const PropertyType = () => {
   const [selectedType, setSelectedType] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const [toastType, setToastType] = useState('success');
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastSubMessage, setToastSubMessage] = useState('');
   const navigate = useNavigate();
 
   const propertyTypes = [
@@ -17,7 +32,7 @@ const PropertyType = () => {
       id: 'resort',
       name: 'Resort',
       description: 'Large property with recreational facilities',
-      icon: Tent // using Tent as an approximation for a resort/vacation spot
+      icon: Tent
     },
     {
       id: 'homestay',
@@ -27,8 +42,8 @@ const PropertyType = () => {
     },
     {
       id: 'apartment',
-      name: 'Apartment / Villa',
-      description: 'Furnished residential property rented as a whole',
+      name: 'Apartment',
+      description: 'Furnished residential unit rented as a whole',
       icon: Building
     },
     {
@@ -36,19 +51,98 @@ const PropertyType = () => {
       name: 'Hostel',
       description: 'Budget-friendly shared accommodation',
       icon: BedDouble
+    },
+    {
+      id: 'club_house',
+      name: 'Club House',
+      description: 'Private club with events, dining and recreational amenities',
+      icon: Users
+    },
+    {
+      id: 'villas',
+      name: 'Villas',
+      description: 'Luxury standalone homes with private gardens and pools',
+      icon: Castle
     }
   ];
 
-  const handleContinue = (e) => {
+  const showNotification = (type, message, subMessage = '') => {
+    setToastType(type);
+    setToastMessage(message);
+    setToastSubMessage(subMessage);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  };
+
+  const handleContinue = async (e) => {
     e.preventDefault();
-    if (selectedType) {
+    if (!selectedType) return;
+
+    const businessOwnerId = localStorage.getItem('business_owner_id');
+    if (!businessOwnerId) {
+      showNotification('error', 'Missing ID', 'Please complete the previous registration step');
+      return;
+    }
+
+    const propertyTypePk = PROPERTY_TYPE_PK_MAP[selectedType];
+    if (propertyTypePk === undefined) {
+      showNotification('error', 'Invalid Selection', 'This property type is not currently supported');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const payload = {
+        property_type: propertyTypePk,
+        business_owner_id: parseInt(businessOwnerId, 10)
+      };
+
+      const response = await api.post('/property-details-create/', payload);
+
+      if (response.data?.id) {
+        localStorage.setItem('partner_property_id', response.data.id);
+      }
       localStorage.setItem('partner_property_type', selectedType);
-      navigate('/list-your-place/package');
+      localStorage.setItem('partner_property_type_pk', propertyTypePk.toString());
+
+      showNotification('success', 'Property Type Saved', 'Moving to next step...');
+
+      setTimeout(() => {
+        navigate('/list-your-place/package');
+      }, 800);
+    } catch (error) {
+      const errorMsg = error.response?.data?.detail || 'Failed to save property type. Please try again.';
+      showNotification('error', 'Save Failed', errorMsg);
+    } finally {
+      setIsSaving(false);
     }
   };
 
   return (
-    <div className="p-6 sm:p-8 flex flex-col justify-start overflow-y-auto h-full scrollbar-thin scrollbar-thumb-slate-200 bg-white">
+    <div className="p-6 sm:p-8 flex flex-col justify-start overflow-y-auto h-full scrollbar-thin scrollbar-thumb-slate-200 bg-white relative">
+
+      {/* Toast Notification */}
+      {showToast && (
+        <div className={`absolute top-4 right-4 px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 animate-in fade-in slide-in-from-top-4 z-50 ${
+          toastType === 'success'
+            ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
+            : 'bg-red-50 border border-red-200 text-red-700'
+        }`}>
+          {toastType === 'success' ? (
+            <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
+          ) : (
+            <AlertCircle className="w-5 h-5 text-red-500 shrink-0" />
+          )}
+          <div className="flex flex-col">
+            <span className="text-sm font-bold">{toastMessage}</span>
+            {toastSubMessage && (
+              <span className={`text-xs font-semibold ${
+                toastType === 'success' ? 'text-emerald-600/80' : 'text-red-600/80'
+              }`}>{toastSubMessage}</span>
+            )}
+          </div>
+        </div>
+      )}
       
       {/* Header */}
       <div className="mb-6">
@@ -107,10 +201,15 @@ const PropertyType = () => {
         <div className="flex justify-end pt-4 mt-6 border-t border-slate-100 shrink-0">
           <button
             type="submit"
-            disabled={!selectedType}
-            className="bg-[#2563eb] hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold px-6 py-2.5 rounded-lg transition-all shadow-sm active:scale-[0.98]"
+            disabled={!selectedType || isSaving}
+            className={`text-white text-xs font-bold px-6 py-2.5 rounded-lg transition-all shadow-sm active:scale-[0.98] flex items-center gap-2 ${
+              selectedType && !isSaving
+                ? 'bg-[#2563eb] hover:bg-blue-700'
+                : 'bg-slate-300 cursor-not-allowed'
+            }`}
           >
-            Continue
+            {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+            {isSaving ? 'Saving...' : 'Continue'}
           </button>
         </div>
       </form>
