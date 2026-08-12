@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Cigarette, CigaretteOff, Bed, BedDouble, Coffee, ShieldCheck, Wifi, CreditCard, Building } from 'lucide-react';
 import UserLayout from '../../layouts/Userlayout';
-
+//comment
 function Booking() {
   const navigate = useNavigate();
   const { id } = useParams();
